@@ -1,29 +1,3 @@
-FROM node:18-alpine AS build
-
-RUN apk update && \
-    apk upgrade && \
-    apk add --no-cache \
-        dumb-init \
-        tini && \
-    rm -rf /var/cache/apk/*
-
-WORKDIR /app
-
-RUN chown -R node:node /app
-
-USER node
-
-COPY --chown=node:node package*.json ./
-
-RUN npm ci --only=production --audit && \
-    npm cache clean --force
-
-COPY --chown=node:node . .
-
-RUN npm run build
-
-
-
 FROM nginx:1.25-alpine
 
 RUN apk update && \
@@ -50,7 +24,7 @@ COPY --chown=nginx:nginx nginx-security.conf /etc/nginx/conf.d/02-security.conf
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/03-default.conf
 
 
-COPY --from=build --chown=nginx:nginx /app/build /usr/share/nginx/html
+COPY --chown=nginx:nginx site/ /usr/share/nginx/html/
 
 
 RUN echo 'server { listen 8080; location /health { access_log off; return 200 "healthy\n"; add_header Content-Type text/plain; } }' > /etc/nginx/conf.d/health.conf
