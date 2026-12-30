@@ -1,0 +1,24 @@
+baseURL = "/"
+locale = "en"
+title = "Richard Clarke"
+
+disableKinds = ["taxonomy", "term"]
+
+[params]
+  description = "Personal website and blog of Richard Clarke"
+  email = "me@rich-clarke.dev"
+  github = "https://github.com/gluk0"
+
+[menus]
+  [[menus.main]]
+    name = "home"
+    pageRef = "/"
+    weight = 1
+  [[menus.main]]
+    name = "blog"
+    pageRef = "/blog"
+    weight = 2
+  [[menus.main]]
+    name = "contact"
+    pageRef = "/contact"
+    weight = 3

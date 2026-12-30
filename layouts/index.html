@@ -1,0 +1,12 @@
+{{ define "main" }}
+<h1>{{ site.Title }}</h1>
+{{ .Content }}
+{{ with where site.RegularPages "Section" "blog" }}
+<h2>latest posts</h2>
+<ul class="posts">
+  {{ range first 5 . }}
+  <li><time datetime="{{ .Date.Format "2006-01-02" }}">{{ .Date.Format "2006-01-02" }}</time> <a href="{{ .RelPermalink }}">{{ .Title }}</a></li>
+  {{ end }}
+</ul>
+{{ end }}
+{{ end }}

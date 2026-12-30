@@ -1,3 +1,13 @@
+FROM alpine:3.20 AS build
+
+ARG HUGO_VERSION=0.173.2
+RUN apk add --no-cache curl libc6-compat libstdc++ libgcc && \
+    curl -fsSL "https://github.com/gohugoio/hugo/releases/download/v${HUGO_VERSION}/hugo_extended_${HUGO_VERSION}_Linux-64bit.tar.gz" \
+      | tar -xz -C /usr/local/bin hugo
+WORKDIR /src
+COPY . .
+RUN hugo --minify --destination /public
+
 FROM nginx:1.25-alpine
 
 RUN apk update && \
@@ -24,7 +34,7 @@ COPY --chown=nginx:nginx nginx-security.conf /etc/nginx/conf.d/02-security.conf
 COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/03-default.conf
 
 
-COPY --chown=nginx:nginx site/ /usr/share/nginx/html/
+COPY --from=build --chown=nginx:nginx /public/ /usr/share/nginx/html/
 
 
 RUN find /usr/share/nginx/html -type d -exec chmod 755 {} \; && \
