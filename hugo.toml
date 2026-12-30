@@ -1,12 +1,12 @@
 baseURL = "/"
 locale = "en"
-title = "Richard Clarke"
+title = "gluk0"
 
 disableKinds = ["taxonomy", "term"]
 
 [params]
-  description = "Personal website and blog of Richard Clarke"
-  email = "me@rich-clarke.dev"
+  description = "Personal website."
+  email = "rich@gluk0.sh"
   github = "https://github.com/gluk0"
 
 [menus]
