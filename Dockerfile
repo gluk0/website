@@ -27,7 +27,6 @@ COPY --chown=nginx:nginx nginx.conf /etc/nginx/conf.d/03-default.conf
 COPY --chown=nginx:nginx site/ /usr/share/nginx/html/
 
 
-RUN echo 'server { listen 8080; location /health { access_log off; return 200 "healthy\n"; add_header Content-Type text/plain; } }' > /etc/nginx/conf.d/health.conf
 RUN find /usr/share/nginx/html -type d -exec chmod 755 {} \; && \
     find /usr/share/nginx/html -type f -exec chmod 644 {} \;
 
