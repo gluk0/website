@@ -3,10 +3,11 @@ title: introducing gobble
 date: 2026-12-30
 ---
 
-We wanted a place where we could talk, share code and watch the world go by online, without renting any of it from someone else and it being truly private. A chat server, a git server, somewhere to run our builds, a feed of interesting links dropped straight for tech news. All of it on a machine we control, and all of it rebuildable from a single git repository with each level of the stack being declarative. 
+We wanted a place where we could talk, share code and watch the world go by online, without renting a service or using Discord/Slack. With the ethos of everything being truly private.
+
+A chat server, a git server, somewhere to run our builds, a feed of interesting links dropped into channels from RSS feeds. All of it on a machine we control, and all of it rebuildable from a single git repository with each level of the stack being declarative.
 
 That became **gobble**.
-
 
 ## two painful days of CoreOS
 
@@ -60,21 +61,21 @@ flowchart TB
     runner -.->|"asks for jobs"| git
 ```
 
-The logic was good. A CI job runs arbitrary code, so it should never share a kernel with the chat server ideally but later I'll explain how this was not a reality on such a small VPS. Three machines meant three walls and more complexity. 
+The logic was sound and we agreed it was the sane way to do it at the time, until Hostbrr got involved. A CI job runs arbitrary code, so it should never share a kernel with the chat server in an ideal world, but later I'll explain how this was not a reality on such a small VPS. Three machines meant three walls and more complexity and added virtualisation overheads that tripped us up in the end. 
 
-The cost was that we were now operating a hypervisor, a firewall, a network address translator and three servers on one small box. 
+The cost was that we were now operating a hypervisor, a firewall, a network address translator and three servers on one small box with multiple Kubernetes clusters and the associcated infrastructure of each.
 
-We kept building through all of it: a CI runner, automated dependency updates with Renovate, Matrix hooked up to Flux, and "Plankton", a small AI assistant bot that lived in chat for a while before we retired it.
+We kept building through all of it: a CI runner, automated dependency updates with Renovate, Matrix hooked up to Flux, and  a small AI assistant bot that lived in chat for questions and small tasks. 
 
-## Chapter four: "refactor to one box"
+## the final refactor
 
-On 18 December I admitted what the log had been telling me. The commit is called `feat: refactor to one box`: 42 files changed, **572 lines added and 6,479 removed**.
+An email from Hostbrr stating our persistent CPU usage was non-compliant with the shared VPS plan we were using and we could not utilise shared cores above 30% persistently, little did we know the full vCPU quota we were offered was not infact ours for use. 
 
-Proxmox went. The three VMs went. A single NixOS machine replaced all of it, running one Kubernetes cluster with one entry point. Deleting code felt great.
+This prompted a full re-think of how we kept this up. 
 
-But I didn't want to lose the thing the three VMs gave us, which was isolation for CI. So the answer was **KubeVirt**, a way to run real virtual machines *inside* Kubernetes. Each CI runner is now a small VM managed like any other workload. It has its own kernel, so a malicious build can't touch the host, and it is boxed in by network rules that let it reach the internet and our git server and nothing else.
+Proxmox went. The three VMs went. A single NixOS machine replaced all of it, running one Kubernetes cluster with one entry point. 
 
-Stripped of every address, this is where gobble ended up.
+But I didn't want to lose the thing the three VMs gave us, which was isolation for CI. So the answer was **KubeVirt**, a way to run real virtual machines *inside* Kubernetes. Each CI runner is now a small VM managed like any other workload. It has its own kernel, so a malicious build can't touch the host, and it is boxed in by network rules that let it reach the internet and our git server and nothing else on the host. 
 
 ```mermaid
 flowchart TB
@@ -114,40 +115,18 @@ flowchart TB
     guard -.->|"watches"| ingress
 ```
 
-## Chapter five: migration day
-
-19 December is 26 commits long. `fix: deploy ess prereqs`, `fix: force reconcile`, `fix: enable forgejo`, `fix: move runner cloud-init to a secret (KubeVirt 2KiB inline limit)`. A live migration is never a straight line: you try something, it breaks, you read the error, you fix it, and the log keeps all of it.
-
-By the end of the day the chat server, git server and a brand new runner VM were all running on one machine, and the old setup could go away.
-
-## Chapter six: guardrails
-
-With everything in one place, the last week of the year was about making mistakes harder to make:
-
-- Flux now posts deploy failures into a Matrix room, so the chat server tells us when something is wrong.
-- A policy robot (Kyverno) refuses any web page that isn't either deliberately public or locked behind the VPN. This one exists because it is very easy to forget a setting.
-- A shared wildcard certificate means new internal services never show up in public certificate logs.
-- CrowdSec watches for misbehaving visitors.
-- On the 29th, pull requests started building the NixOS config on our own runner and reporting back on the PR. The last commit so far is gobble testing itself.
-
 ## A word on security
 
-The point of owning your communication is that you can trust it, so the security went in from the start rather than being bolted on. In plain terms:
+The point of owning your communication is that you can trust it with full knowledge of the encapsulation and constriction you introduce yourself not relying on a EULA of a 3rd party, so the security went in from the start rather than being bolted on.
 
-- **The disk is encrypted.** If someone carried the server away, they would get nothing. After a reboot the machine waits to be unlocked, and I do that remotely over a separate SSH door that exists only for that moment.
+Some of the things we have considered are the following: 
+
+- **The disk is encrypted.** If someone carried the server away, they would get nothing. After a reboot the machine waits to be unlocked, and I do that remotely over a separate SSH entrypoint for this operation.
 - **The front door is small.** Only the web ports and the ones for video calls are open. Administration happens through a WireGuard VPN. Adding a person is a one-line pull request, and the VPN's secret key is made on the server and never leaves it.
-- **Accounts are declared, not created.** Users exist because the config says so. Logins are key-only, with no passwords, and repeated bad guesses earn a ban.
+- **Accounts are declared, not created.** Users exist because the config says so. Logins are key-only, with no passwords, and repeated bad guesses earn a ban. Users can be created on other matrix organisations and handled through the matrix-authentication-service but for persistent users these are creating manually. 
 - **Chat is end-to-end encrypted.** Not even the server operator can read the messages. Calls and logins go through proper modern auth, and everything is TLS.
-- **Kubernetes is locked down.** Secrets are encrypted at rest, every request is audit-logged, and the cluster follows hardening guidance (the CIS benchmark).
-- **No secrets in git.** Passwords and tokens are generated on the cluster and referenced by name. A scanner (gitleaks) checks every commit, and the deploy keys are read-only.
 - **Registration is off and repos need a login.** You can't wander in and browse.
-- **Everything is reviewable.** Renovate opens a pull request for every dependency update, so a change to the stack is always a diff that someone read.
+- **Everything is reviewable.** Renovate opens a pull request for every dependency update, so a change to the stack is always a diff that someone reads and approved. 
 
-## What I learned
 
-1. **The messy commits are the useful ones.** Every `fix:` is something that surprised me, and because it's all in git, nothing is lost.
-2. **A good design can still be the wrong one.** Proxmox did exactly what I asked. It just asked too much of one small machine.
-3. **Give every automation a clear job.** One tool owns the OS and one owns the cluster. That is why they've never fought.
-4. **Make the system remember the rules.** If a rule matters, like "admin pages are VPN-only", make the machine enforce it, because people forget.
-
-gobble is still growing. The plan is more of the same: more bridges into chat, more automation, and a bit more deleting.
+gobble is still growing. The plan is more of the same: security first and continue with NixOS - it's the goat.
