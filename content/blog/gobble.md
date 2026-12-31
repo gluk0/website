@@ -32,13 +32,13 @@ flowchart LR
     git --> flux --> apps
 ```
 
-Then Matrix itself arrived (`feat(ess): stage 2 - cert-manager, CNPG and the Matrix stack via Flux`), and gobble could finally talk.
+Next, we installed Matrix and opted for the `ess-helm` stack which bundles all the depedencies for Matrix, later we switch some of these out for self-managed components we want to handle more carefully. You can find the stack here[https://github.com/element-hq/ess-helm], this is built by Element under a non commerical license and w
 
-## Chapter three: the Proxmox era
+## the Proxmox era
 
-On 26 September came the biggest commit in the history: `feat: Migrate from Github.com`. About 15,800 lines, and the moment the repo moved onto our own git server. It also brought a design I was proud of.
+We rented a new server and put **Proxmox**, a virtualisation platform, on it. On top went three virtual machines, each with one job. A reusable Terraform module created them and NixOS was installed into each. They sat on a private network, behind a hardened host that only let a handful of things in however we later discovered the hosting provider was not happy with the degree of virtualisation and persistent >50% CPU usage accross shared cores which resulted in notices being served (oops!). 
 
-We rented a server and put **Proxmox**, a virtualisation platform, on it. On top went three virtual machines, each with one job. Terraform created them and NixOS was installed into each. They sat on a private network, behind a hardened host that only let a handful of things in.
+Below is a basic explanation of how we had proxmox configured with HAProxy on the parent host acting as the gateway to Kubernetes services exposed from each VM. 
 
 ```mermaid
 flowchart TB
@@ -60,14 +60,9 @@ flowchart TB
     runner -.->|"asks for jobs"| git
 ```
 
-The logic was good. A CI job runs arbitrary code, so it should never share a kernel with the chat server. Three machines meant three walls.
+The logic was good. A CI job runs arbitrary code, so it should never share a kernel with the chat server ideally but later I'll explain how this was not a reality on such a small VPS. Three machines meant three walls and more complexity. 
 
-The cost was that we were now operating a hypervisor, a firewall, a network address translator and three servers on one small box. The commit log from this period tells it better than I can:
-
-- `fix: ip conflict`
-- `fix: add git and MSS clamp to runner`, the sort of bug where small packets work and big ones silently vanish
-- `fix: modify wireguard script to allow for traffic hitting URL to go via tunnel`
-- a README note about a special firewall rule that existed purely because two layers of firewall were fighting
+The cost was that we were now operating a hypervisor, a firewall, a network address translator and three servers on one small box. 
 
 We kept building through all of it: a CI runner, automated dependency updates with Renovate, Matrix hooked up to Flux, and "Plankton", a small AI assistant bot that lived in chat for a while before we retired it.
 
