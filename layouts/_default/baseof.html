@@ -5,6 +5,9 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} - {{ site.Title }}{{ end }}</title>
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
+{{ with resources.Get "js/theme.js" | minify | fingerprint }}
+<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+{{ end }}
 {{ with resources.Get "css/style.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
 {{ end }}
@@ -12,7 +15,10 @@
 <body>
 <header class="site-header">
   <div class="identity">
-    <a class="site-name" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+    <div class="site-brand">
+      <a class="site-name" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+      <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden></button>
+    </div>
     {{ if .IsHome }}<p class="site-subtitle">rich clarke</p>{{ end }}
   </div>
   <nav aria-label="Main navigation">
