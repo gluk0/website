@@ -5,19 +5,44 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ if .IsHome }}{{ site.Title }}{{ else }}{{ .Title }} - {{ site.Title }}{{ end }}</title>
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ site.Params.description }}{{ end }}">
+{{ with resources.Get "js/theme.js" | minify | fingerprint }}
+<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+{{ end }}
 {{ with resources.Get "css/style.css" | minify | fingerprint }}
 <link rel="stylesheet" href="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}">
 {{ end }}
 </head>
 <body>
-<nav>
-  {{ $current := . }}
-  {{ range site.Menus.main }}
-  <a href="{{ .URL }}"{{ if $current.IsMenuCurrent "main" . }} aria-current="page"{{ end }}>{{ .Name }}</a>
-  {{ end }}
-</nav>
-<main>
+<header class="site-header">
+  <div class="identity">
+    <div class="site-brand">
+      <a class="site-name" href="{{ site.Home.RelPermalink }}">{{ site.Title }}</a>
+      <button class="theme-toggle" type="button" aria-label="Dark mode" aria-pressed="false" hidden></button>
+    </div>
+    {{ if .IsHome }}<p class="site-subtitle">rich clarke</p>{{ end }}
+  </div>
+  <nav aria-label="Main navigation">
+    {{ $current := . }}
+    {{ range site.Menus.main }}
+    <a href="{{ .URL }}"{{ if $current.IsMenuCurrent "main" . }} aria-current="page"{{ end }}>{{ .Name }}</a>
+    {{ end }}
+  </nav>
+</header>
+<main{{ if .IsHome }} class="home"{{ end }}>
 {{ block "main" . }}{{ end }}
 </main>
+<footer class="site-footer">gluk0.sh</footer>
+{{ if .Store.Get "hasMermaid" }}
+{{ with resources.Get "js/mermaid.min.js" | fingerprint }}
+<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+{{ end }}
+<script>
+mermaid.initialize({
+  startOnLoad: true,
+  theme: "neutral",
+  securityLevel: "strict"
+});
+</script>
+{{ end }}
 </body>
 </html>
