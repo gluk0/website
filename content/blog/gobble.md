@@ -33,7 +33,7 @@ flowchart LR
     git --> flux --> apps
 ```
 
-Next, we installed Matrix and opted for the `ess-helm` stack which bundles all the depedencies for Matrix, later we switch some of these out for self-managed components we want to handle more carefully. You can find the stack here[https://github.com/element-hq/ess-helm], this is built by Element under a non commerical license and w
+Next, we installed Matrix and opted for the `ess-helm` stack which bundles all the depedencies for Matrix, later we switch some of these out for self-managed components we want to handle more carefully. You can find the stack here[https://github.com/element-hq/ess-helm], this is built by Element under a non commerical license so all good to use this for our use-case.
 
 ## the Proxmox era
 
