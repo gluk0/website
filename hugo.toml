@@ -5,7 +5,7 @@ title = "gluk0"
 disableKinds = ["taxonomy", "term"]
 
 [params]
-  description = "Personal website."
+  description = "."
   email = "rich@gluk0.sh"
   github = "https://github.com/gluk0"
 
