@@ -11,6 +11,7 @@ nav a[aria-current="page"] { font-weight: bold; }
 .posts { list-style: none; padding: 0; }
 pre { overflow-x: auto; }
 img { max-width: 100%; }
+pre.mermaid { text-align: center; background: none; }
 @media (prefers-color-scheme: dark) {
   body { background: #111; color: #eee; }
   a { color: #8cf; }

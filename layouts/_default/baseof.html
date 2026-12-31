@@ -19,5 +19,17 @@
 <main>
 {{ block "main" . }}{{ end }}
 </main>
+{{ if .Store.Get "hasMermaid" }}
+{{ with resources.Get "js/mermaid.min.js" | fingerprint }}
+<script src="{{ .RelPermalink }}" integrity="{{ .Data.Integrity }}"></script>
+{{ end }}
+<script>
+mermaid.initialize({
+  startOnLoad: true,
+  theme: window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "neutral",
+  securityLevel: "strict"
+});
+</script>
+{{ end }}
 </body>
 </html>
